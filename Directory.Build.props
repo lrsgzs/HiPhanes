@@ -1,0 +1,6 @@
+<Project>
+
+    <Import Project="$(MSBuildThisFileDirectory)props\PackageInfo.props" />
+    <Import Project="$(MSBuildThisFileDirectory)props\Build.props" />
+
+</Project>

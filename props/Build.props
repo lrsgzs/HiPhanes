@@ -1,0 +1,70 @@
+﻿<Project>
+    
+    <PropertyGroup>
+        <GitVersion>false</GitVersion>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+        <NullabilityInfoContextSupport>true</NullabilityInfoContextSupport>
+        <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+        <CheckEolWorkloads>false</CheckEolWorkloads>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ClassIsland.SimpleGitInfoGenerator" PrivateAssets="All"
+                          IncludeAssets="build;analyzers"
+                          Version="1.0.0.1"/>
+
+        <Compile Include="$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)'))/AssemblyInfo.cs">
+            <LinkBase>Properties</LinkBase>
+        </Compile>
+    </ItemGroup>
+    
+    <PropertyGroup>
+        <GitVersion_UpdateAssemblyInfo>true</GitVersion_UpdateAssemblyInfo>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <GetPackageVersionDependsOn>PopulatePackageVersionFromGit;$(GetPackageVersionDependsOn)</GetPackageVersionDependsOn>
+    </PropertyGroup>
+
+    <Target Name="PopulatePackageVersionFromGit"
+            Condition="'$(Version)' == '$(VersionPrefix)' and '$(PackageVersion)' == '$(Version)'">
+        <Exec Command="git describe --tags --abbrev=0"
+              WorkingDirectory="$(MSBuildThisFileDirectory)"
+              ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low">
+            <Output TaskParameter="ConsoleOutput" PropertyName="_GitTag" />
+        </Exec>
+        <Exec Command="git rev-list --count HEAD"
+              WorkingDirectory="$(MSBuildThisFileDirectory)"
+              ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low">
+            <Output TaskParameter="ConsoleOutput" PropertyName="_GitCommitCount" />
+        </Exec>
+
+        <PropertyGroup>
+            <_GitTag>$(_GitTag.Trim())</_GitTag>
+            <_GitCommitCount>$(_GitCommitCount.Trim())</_GitCommitCount>
+            <_GitTag Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(_GitTag)', '^[0-9]+(\.[0-9]+){1,3}$'))">0.0.0.0</_GitTag>
+            <_GitCommitCount Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(_GitCommitCount)', '^[0-9]+$'))">0</_GitCommitCount>
+
+            <Version>$(_GitTag)</Version>
+            <PackageVersion>$(_GitTag)</PackageVersion>
+            <PackageVersion Condition="'$(IsRelease)' != 'true'">$(_GitTag)-dev$(_GitCommitCount)</PackageVersion>
+        </PropertyGroup>
+    </Target>
+    
+    <ItemGroup>
+        <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.405" PrivateAssets="All"/>
+    </ItemGroup>
+    
+    <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+        <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <DebugType>full</DebugType>
+        <DebugSymbols>true</DebugSymbols>
+        <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    </PropertyGroup>
+    
+</Project>
